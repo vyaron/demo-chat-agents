@@ -136,6 +136,24 @@ test.describe("QuickChat E2E", () => {
     await expect(page.getByTestId("message-list")).toBeVisible()
   })
 
+  test("Date separators: opening a conversation shows a date chip above the messages", async ({ page }) => {
+    await page.goto(BASE)
+    await page.getByTestId("conversation-item").first().click()
+
+    // The thread groups messages under at least one centered date chip
+    // ("Today" / "Yesterday" / DD/MM/YYYY) — no page reload.
+    await expect(page.getByTestId("message-list")).toBeVisible()
+    const separator = page.getByTestId("date-separator").first()
+    await expect(separator).toBeVisible()
+
+    // The chip sits above the first message bubble in the list.
+    const firstSeparator = page.getByTestId("date-separator").first()
+    const firstBubble = page.getByTestId("message-bubble").first()
+    const sepBox = await firstSeparator.boundingBox()
+    const bubbleBox = await firstBubble.boundingBox()
+    expect(sepBox!.y).toBeLessThanOrEqual(bubbleBox!.y)
+  })
+
   test("AC-3: sending a message adds it without page reload", async ({ page }) => {
     await page.goto(BASE);
     await page.getByTestId("conversation-item").first().click();

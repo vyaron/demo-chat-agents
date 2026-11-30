@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Conversation, Message } from "../types";
 import { MessageBubble } from "./MessageBubble";
+import { DateSeparator } from "./DateSeparator";
 import { ChatInput } from "./ChatInput";
 import { SearchInput } from "./SearchInput";
 import { ConversationTopBar } from "./ConversationTopBar";
 import { ContactInfo } from "./ContactInfo";
 import { getSocket, joinRoom, leaveRoom, sendSocketMessage, emitTyping } from "../lib/socket";
+import { groupMessagesByDay } from "../lib/messageGroups";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3001"
 const MY_ID = "demo-user";
@@ -184,14 +186,27 @@ export function ChatConversation({ conversation, onBack }: Props) {
         {isSearchActive && displayedMessages.length === 0 && !searchLoading && (
           <p className="text-center text-gray-400 text-sm mt-8">No messages match your search.</p>
         )}
-        {displayedMessages.map((m) => (
-          <MessageBubble
-            key={m.id}
-            message={m}
-            isOwn={m.sender_id === MY_ID}
-            highlightQuery={isSearchActive ? searchQuery : undefined}
-          />
-        ))}
+        {isSearchActive
+          ? displayedMessages.map((m) => (
+              <MessageBubble
+                key={m.id}
+                message={m}
+                isOwn={m.sender_id === MY_ID}
+                highlightQuery={searchQuery}
+              />
+            ))
+          : groupMessagesByDay(messages).map((group) => (
+              <div key={group.key}>
+                <DateSeparator label={group.label} />
+                {group.messages.map((m) => (
+                  <MessageBubble
+                    key={m.id}
+                    message={m}
+                    isOwn={m.sender_id === MY_ID}
+                  />
+                ))}
+              </div>
+            ))}
         {typingUser && !isSearchActive && (
           <div data-testid="typing-indicator" className="flex justify-start mb-1">
             <div className="bg-white rounded-2xl rounded-bl-sm px-4 py-2 shadow-sm">
