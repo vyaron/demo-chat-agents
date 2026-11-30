@@ -10,7 +10,7 @@
 
 - [x] Clear button in the chat-list search box: a small inline-svg "×" appears only while the box has text, and clicking it empties the box and restores the full list
 
-- [ ] Date separators in the conversation: group messages under centered "Today", "Yesterday", or "DD/MM/YYYY" chips, as the product definition's Screen 2 already requires
+- [x] Date separators in the conversation: group messages under centered "Today", "Yesterday", or "DD/MM/YYYY" chips, as the product definition's Screen 2 already requires
 
 - [ ] Scroll-to-bottom button in the conversation: a round floating down-arrow appears when the user has scrolled up from the latest message, and clicking it smooth-scrolls back to the bottom
 
