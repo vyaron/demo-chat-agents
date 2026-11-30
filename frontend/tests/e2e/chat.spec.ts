@@ -154,6 +154,35 @@ test.describe("QuickChat E2E", () => {
     expect(sepBox!.y).toBeLessThanOrEqual(bubbleBox!.y)
   })
 
+  test("Scroll-to-bottom: the button appears when scrolled up and returns to the latest message", async ({ page }) => {
+    await page.goto(BASE)
+    await page.getByTestId("conversation-item").first().click()
+
+    const list = page.getByTestId("message-list")
+    const button = page.getByTestId("scroll-to-bottom")
+    await expect(list).toBeVisible()
+    await expect(page.getByTestId("message-bubble").first()).toBeVisible()
+
+    // Make sure the thread overflows by a clear margin so "scrolled up" is real.
+    const overflow = () => list.evaluate((el) => el.scrollHeight - el.clientHeight)
+    for (let i = 0; i < 20 && (await overflow()) < 400; i++) {
+      await page.getByTestId("message-input").fill(`scroll filler ${i} ${Date.now()}`)
+      await page.getByTestId("send-button").click()
+    }
+    expect(await overflow()).toBeGreaterThanOrEqual(400)
+
+    // Scroll to the top of the thread: the button appears.
+    await list.evaluate((el) => { el.scrollTop = 0 })
+    await expect(button).toBeVisible()
+
+    // Clicking it smooth-scrolls to the bottom and the button hides.
+    await button.click()
+    await expect
+      .poll(() => list.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
+      .toBeLessThan(120)
+    await expect(button).toHaveCount(0)
+  })
+
   test("AC-3: sending a message adds it without page reload", async ({ page }) => {
     await page.goto(BASE);
     await page.getByTestId("conversation-item").first().click();
