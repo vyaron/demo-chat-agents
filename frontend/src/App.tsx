@@ -3,8 +3,11 @@ import { ChatList } from "./components/ChatList";
 import { ChatConversation } from "./components/ChatConversation";
 import type { Conversation } from "./types";
 
+// TODO:
+
 export default function App() {
   const [active, setActive] = useState<Conversation | null>(null);
+  const [query, setQuery] = useState("");
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-200">
@@ -31,6 +34,9 @@ export default function App() {
                 <input
                   type="text"
                   placeholder="Search"
+                  data-testid="search-input"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
                   className="bg-transparent text-sm outline-none flex-1 text-gray-600 placeholder-gray-400"
                 />
               </div>
@@ -38,7 +44,7 @@ export default function App() {
 
             {/* Conversations */}
             <div className="flex-1 overflow-y-auto">
-              <ChatList onSelect={setActive} />
+              <ChatList query={query} onSelect={setActive} />
             </div>
           </>
         )}

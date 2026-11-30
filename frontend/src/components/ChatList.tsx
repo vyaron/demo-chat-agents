@@ -5,23 +5,40 @@ const API = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://local
 
 interface Props {
   onSelect: (conversation: Conversation) => void;
+  query?: string;
 }
 
-export function ChatList({ onSelect }: Props) {
+export function ChatList({ onSelect, query = "" }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [debounced, setDebounced] = useState("");
+
+  // Debounce the raw query so we fetch at most once per pause in typing.
+  // A blank query collapses to "", which fetches the plain, unfiltered route.
+  useEffect(() => {
+    const trimmed = query.trim();
+    const id = setTimeout(() => setDebounced(trimmed), 250);
+    return () => clearTimeout(id);
+  }, [query]);
 
   useEffect(() => {
-    fetch(`${API}/api/conversations`)
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    const url = debounced
+      ? `${API}/api/conversations?q=${encodeURIComponent(debounced)}`
+      : `${API}/api/conversations`;
+    fetch(url)
       .then((r) => {
         if (!r.ok) throw new Error("Failed to load conversations");
         return r.json();
       })
-      .then(setConversations)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((data) => { if (!cancelled) setConversations(data); })
+      .catch((e) => { if (!cancelled) setError(e.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [debounced]);
 
   if (loading) return (
     <div className="flex items-center justify-center h-full text-gray-400">
@@ -35,7 +52,7 @@ export function ChatList({ onSelect }: Props) {
   );
   if (conversations.length === 0) return (
     <div className="flex items-center justify-center h-full text-gray-400">
-      No conversations yet
+      {debounced ? "No conversations found" : "No conversations yet"}
     </div>
   );
 

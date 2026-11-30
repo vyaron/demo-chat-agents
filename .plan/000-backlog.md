@@ -2,9 +2,9 @@
 
 ## Tasks queue
 
-- [ ] converstaion top bar (layer name: WhatsApp Chat) | figma:https://www.figma.com/design/tHm72cbGTItMqApwFQ7pkZ/WhatsAppUI?node-id=0-8257&m=dev
+- [x] converstaion top bar (layer name: WhatsApp Chat) | figma:https://www.figma.com/design/tHm72cbGTItMqApwFQ7pkZ/WhatsAppUI?node-id=0-8257&m=dev
 
-- [ ] contact info page | figma:https://www.figma.com/design/tHm72cbGTItMqApwFQ7pkZ/WhatsAppUI?node-id=0-9486&m=dev | stack:full
+- [x] contact info page | figma:https://www.figma.com/design/tHm72cbGTItMqApwFQ7pkZ/WhatsAppUI?node-id=0-9486&m=dev | stack:full
 
 - [ ] Conversations search | stack:full
 
