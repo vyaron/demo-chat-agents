@@ -51,6 +51,7 @@
 - `dev-loop.js` — the multi-agent dev loop. `trace-agent.js` — single-agent cost trace.
 - `verify-guardrails.mjs` — `npm run verify:guardrails`, the hook test suite.
 - `demo-reset.mjs` — `npm run demo:reset`, clears state between workshop runs.
+- `dev.mjs` — `npm run dev`, starts the backend and frontend dev servers together.
 - `dev-loop.prompt.md` — the same loop as a prompt, for tools that cannot run the script.
 - `DEMO-GUIDE.md`, `demo-concurrency.md` — presenter notes. Not product docs.
 - `render.yaml` — Render deploy: one web service from `backend/`, which builds and

@@ -1,6 +1,7 @@
 {
     "type": "module",
     "scripts": {
+        "dev": "node dev.mjs",
         "demo:reset": "node demo-reset.mjs",
         "verify:guardrails": "node verify-guardrails.mjs"
     },
