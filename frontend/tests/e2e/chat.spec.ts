@@ -63,6 +63,29 @@ test.describe("QuickChat E2E", () => {
     await expect(page.getByTestId("conversation-item")).toHaveCount(2)
   })
 
+  test("Search clear button: the × appears with text, clears the box, and restores the full list", async ({ page }) => {
+    await stubList(page)
+    await page.goto(BASE)
+    await expect(page.getByTestId("conversation-item")).toHaveCount(2)
+
+    const search = page.getByTestId("search-input")
+    const clear = page.getByTestId("search-clear")
+
+    // Empty box: no clear button.
+    await expect(clear).toHaveCount(0)
+
+    // Typing a name narrows the list and reveals the × button.
+    await search.fill("ali")
+    await expect(page.getByTestId("conversation-item")).toHaveCount(1)
+    await expect(clear).toBeVisible()
+
+    // Clicking × empties the box, hides itself, and restores the full list — no reload.
+    await clear.click()
+    await expect(search).toHaveValue("")
+    await expect(clear).toHaveCount(0)
+    await expect(page.getByTestId("conversation-item")).toHaveCount(2)
+  })
+
   test("Conversations search: a non-matching term shows the empty-filter state", async ({ page }) => {
     await stubList(page)
     await page.goto(BASE)
