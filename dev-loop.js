@@ -6,6 +6,7 @@
  *   1) Pick next task from .plan/000-backlog.md
  *   2) Read relevant Figma frames when available (discovery allowed)
  *   3) Generate plan in .plan/NNN-YYYY-MM-DD-topic.md and request approval
+ *      Create Tickets in the tracking system (e.g., Linear)
  *   4) Launch FE then BE agents
  *   5) Launch QA / E2E validation
  *   6) Report done and wait for approval
