@@ -16,6 +16,8 @@ const AI_ID = "ai"
 // Claude takes seconds, not the two a human keystroke burst does. This is only
 // a safety net for a reply that never arrives at all.
 const AI_TYPING_TIMEOUT_MS = 60_000
+// About one bubble height: a small nudge up from the bottom does not flash the button.
+const SCROLL_BUTTON_THRESHOLD_PX = 120
 
 interface Props {
   conversation: Conversation;
@@ -31,7 +33,9 @@ export function ChatConversation({ conversation, onBack }: Props) {
   const [filteredMessages, setFilteredMessages] = useState<Message[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [showContactInfo, setShowContactInfo] = useState(false);
+  const [showScrollButton, setShowScrollButton] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null)
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -88,6 +92,24 @@ export function ChatConversation({ conversation, onBack }: Props) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [filteredMessages, typingUser]);
+
+  const updateScrollButton = useCallback(() => {
+    const list = listRef.current
+    if (!list) return
+    const distance = list.scrollHeight - list.scrollTop - list.clientHeight
+    setShowScrollButton(distance > SCROLL_BUTTON_THRESHOLD_PX)
+  }, [])
+
+  // New content grows scrollHeight without firing a scroll event, so re-check
+  // here to keep the button state fresh. Read-only: this never scrolls.
+  useEffect(() => {
+    updateScrollButton()
+  }, [messages, typingUser, updateScrollButton])
+
+  function scrollToBottom() {
+    const list = listRef.current
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" })
+  }
 
   const handleSearch = useCallback(async (query: string) => {
     if (!query.trim()) {
@@ -172,49 +194,66 @@ export function ChatConversation({ conversation, onBack }: Props) {
       />
 
       {/* Messages */}
-      <div
-        data-testid="message-list"
-        className="flex-1 overflow-y-auto px-4 py-3"
-        style={{ background: "#ECE5DD url(\"data:image/svg+xml,%3Csvg...%3E\") repeat" }}
-      >
-        {loading && !isSearchActive && (
-          <p className="text-center text-gray-400 text-sm mt-8">Loading messages...</p>
-        )}
-        {!loading && messages.length === 0 && !isSearchActive && (
-          <p className="text-center text-gray-400 text-sm mt-8">No messages yet. Say hi!</p>
-        )}
-        {isSearchActive && displayedMessages.length === 0 && !searchLoading && (
-          <p className="text-center text-gray-400 text-sm mt-8">No messages match your search.</p>
-        )}
-        {isSearchActive
-          ? displayedMessages.map((m) => (
-              <MessageBubble
-                key={m.id}
-                message={m}
-                isOwn={m.sender_id === MY_ID}
-                highlightQuery={searchQuery}
-              />
-            ))
-          : groupMessagesByDay(messages).map((group) => (
-              <div key={group.key}>
-                <DateSeparator label={group.label} />
-                {group.messages.map((m) => (
-                  <MessageBubble
-                    key={m.id}
-                    message={m}
-                    isOwn={m.sender_id === MY_ID}
-                  />
-                ))}
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          ref={listRef}
+          onScroll={updateScrollButton}
+          data-testid="message-list"
+          className="flex-1 overflow-y-auto px-4 py-3"
+          style={{ background: "#ECE5DD url(\"data:image/svg+xml,%3Csvg...%3E\") repeat" }}
+        >
+          {loading && !isSearchActive && (
+            <p className="text-center text-gray-400 text-sm mt-8">Loading messages...</p>
+          )}
+          {!loading && messages.length === 0 && !isSearchActive && (
+            <p className="text-center text-gray-400 text-sm mt-8">No messages yet. Say hi!</p>
+          )}
+          {isSearchActive && displayedMessages.length === 0 && !searchLoading && (
+            <p className="text-center text-gray-400 text-sm mt-8">No messages match your search.</p>
+          )}
+          {isSearchActive
+            ? displayedMessages.map((m) => (
+                <MessageBubble
+                  key={m.id}
+                  message={m}
+                  isOwn={m.sender_id === MY_ID}
+                  highlightQuery={searchQuery}
+                />
+              ))
+            : groupMessagesByDay(messages).map((group) => (
+                <div key={group.key}>
+                  <DateSeparator label={group.label} />
+                  {group.messages.map((m) => (
+                    <MessageBubble
+                      key={m.id}
+                      message={m}
+                      isOwn={m.sender_id === MY_ID}
+                    />
+                  ))}
+                </div>
+              ))}
+          {typingUser && !isSearchActive && (
+            <div data-testid="typing-indicator" className="flex justify-start mb-1">
+              <div className="bg-white rounded-2xl rounded-bl-sm px-4 py-2 shadow-sm">
+                <p className="text-xs text-gray-400 italic">{typingUser} is typing...</p>
               </div>
-            ))}
-        {typingUser && !isSearchActive && (
-          <div data-testid="typing-indicator" className="flex justify-start mb-1">
-            <div className="bg-white rounded-2xl rounded-bl-sm px-4 py-2 shadow-sm">
-              <p className="text-xs text-gray-400 italic">{typingUser} is typing...</p>
             </div>
-          </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+        {showScrollButton && !isSearchActive && (
+          <button
+            type="button"
+            aria-label="Scroll to bottom"
+            data-testid="scroll-to-bottom"
+            onClick={scrollToBottom}
+            className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center text-gray-600 hover:text-gray-800"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
         )}
-        <div ref={bottomRef} />
       </div>
 
       {!isSearchActive && <ChatInput onSend={handleSend} onTyping={handleTyping} />}
