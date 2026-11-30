@@ -46,3 +46,59 @@ describe("App search input", () => {
     await waitFor(() => expect(lastUrl(fetchFn)).toContain("/api/conversations?q=martin"))
   })
 })
+
+describe("App search clear button", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("is not rendered while the search box is empty", async () => {
+    mockFetch()
+    render(<App />)
+
+    const input = screen.getByTestId("search-input") as HTMLInputElement
+    await waitFor(() => expect(input).toBeTruthy())
+
+    expect(input.value).toBe("")
+    expect(screen.queryByTestId("search-clear")).toBeNull()
+  })
+
+  it("appears once the box has text", async () => {
+    mockFetch()
+    render(<App />)
+
+    const input = screen.getByTestId("search-input") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "ali" } })
+
+    expect(screen.getByTestId("search-clear")).toBeTruthy()
+  })
+
+  it("empties the input value when clicked", async () => {
+    mockFetch()
+    render(<App />)
+
+    const input = screen.getByTestId("search-input") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "ali" } })
+    expect(input.value).toBe("ali")
+
+    fireEvent.click(screen.getByTestId("search-clear"))
+    expect(input.value).toBe("")
+    // And the button disappears again now that the box is empty.
+    expect(screen.queryByTestId("search-clear")).toBeNull()
+  })
+
+  it("returns focus to the input after clearing", async () => {
+    mockFetch()
+    render(<App />)
+
+    const input = screen.getByTestId("search-input") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "ali" } })
+
+    fireEvent.click(screen.getByTestId("search-clear"))
+    expect(document.activeElement).toBe(input)
+  })
+})
