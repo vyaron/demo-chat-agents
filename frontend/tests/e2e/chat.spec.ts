@@ -9,11 +9,109 @@ test.describe("QuickChat E2E", () => {
     await expect(items).toHaveCount(2);
   });
 
+  // The list filter is server-side (plan Q1): the frontend only shapes the `?q=`
+  // request, renders what the server returns, and swaps empty-state copy without a
+  // reload. We intercept GET /api/conversations at the documented contract
+  // (case-insensitive substring on `name`) so these assert the frontend journey
+  // deterministically. The Backend Agent implements the same `?q=` contract for
+  // this ticket; the other e2e tests still exercise the real backend.
+  const alice = {
+    id: "11111111-1111-1111-1111-111111111111",
+    name: "Alice",
+    avatar_url: "https://i.pravatar.cc/150?u=alice",
+    last_message: "Perfect, see you then",
+    last_message_at: "2026-10-26T12:00:00.000Z",
+    unread_count: 0,
+  }
+  const bob = {
+    id: "22222222-2222-2222-2222-222222222222",
+    name: "Bob",
+    avatar_url: "https://i.pravatar.cc/150?u=bob",
+    last_message: "Amazing finish!",
+    last_message_at: "2026-10-26T11:00:00.000Z",
+    unread_count: 0,
+  }
+
+  // Matches /api/conversations and /api/conversations?q=... but not /api/conversations/:id.
+  const listRoute = /\/api\/conversations(\?.*)?$/
+
+  async function stubList(page: import("@playwright/test").Page) {
+    await page.route(listRoute, (route) => {
+      const q = (new URL(route.request().url()).searchParams.get("q") || "").trim().toLowerCase()
+      const rows = q
+        ? [alice, bob].filter((c) => c.name.toLowerCase().includes(q))
+        : [alice, bob]
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) })
+    })
+  }
+
+  test("Conversations search: typing a name narrows the list, clearing restores it", async ({ page }) => {
+    await stubList(page)
+    await page.goto(BASE)
+    await expect(page.getByTestId("conversation-item")).toHaveCount(2)
+
+    const search = page.getByTestId("search-input")
+
+    // Typing a name narrows the list to the matching row only.
+    await search.fill("ali")
+    await expect(page.getByTestId("conversation-item")).toHaveCount(1)
+    await expect(page.getByText("Alice")).toBeVisible()
+    await expect(page.getByText("Bob")).toHaveCount(0)
+
+    // Clearing the box restores the full list — no page reload throughout.
+    await search.fill("")
+    await expect(page.getByTestId("conversation-item")).toHaveCount(2)
+  })
+
+  test("Conversations search: a non-matching term shows the empty-filter state", async ({ page }) => {
+    await stubList(page)
+    await page.goto(BASE)
+    await page.getByTestId("search-input").fill("zzzznomatch")
+
+    await expect(page.getByText("No conversations found")).toBeVisible()
+    await expect(page.getByTestId("conversation-item")).toHaveCount(0)
+  })
+
   test("AC-2: clicking a conversation shows message history", async ({ page }) => {
     await page.goto(BASE);
     await page.getByTestId("conversation-item").first().click();
     await expect(page.getByTestId("message-list")).toBeVisible();
   });
+
+  test("AC-2: conversation shows the light top bar and Back returns to the list", async ({ page }) => {
+    await page.goto(BASE)
+    await page.getByTestId("conversation-item").first().click()
+
+    // The light "Contact Actions" bar: contact subtitle + visual call controls.
+    await expect(page.getByText("tap here for contact info")).toBeVisible()
+    await expect(page.getByLabel("Video call")).toBeVisible()
+    await expect(page.getByLabel("Voice call")).toBeVisible()
+
+    // Back returns to the chat list (no page reload — AC-3 path unaffected).
+    await page.getByLabel("Back").click()
+    await expect(page.getByTestId("conversation-item")).toHaveCount(2)
+  })
+
+  test("Contact Info: tapping the header opens the page and Back returns to the thread", async ({ page }) => {
+    await page.goto(BASE)
+    await page.getByTestId("conversation-item").first().click()
+
+    // The thread's top bar exposes the contact name in the "Contact info" control.
+    const infoControl = page.getByLabel("Contact info")
+    const name = (await infoControl.locator("p").first().innerText()).trim()
+    await infoControl.click()
+
+    // Contact Info screen: centered title + the contact name, no message thread.
+    const page2 = page.getByTestId("contact-info")
+    await expect(page2).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Contact Info" })).toBeVisible()
+    await expect(page2.getByText(name).first()).toBeVisible()
+    await expect(page.getByTestId("message-list")).toHaveCount(0)
+
+    // Back returns to the thread (no page reload).
+    await page.getByLabel("Back").click()
+    await expect(page.getByTestId("message-list")).toBeVisible()
+  })
 
   test("AC-3: sending a message adds it without page reload", async ({ page }) => {
     await page.goto(BASE);

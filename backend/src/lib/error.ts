@@ -20,6 +20,13 @@ export function sendValidationError(
   return send(res, 400, details ? { code, message, details } : { code, message }, randomUUID())
 }
 
+// A missing resource is not an infrastructure failure: it is a 404 in the same
+// standard shape, with its own correlation id. Keep the raw query result and any
+// provider payload out of the response — a not-found carries only code + message.
+export function sendNotFound(res: Response, code: string, message: string) {
+  return send(res, 404, { code, message }, randomUUID())
+}
+
 // Supabase wraps transport failures so the original `cause` chain is lost by the
 // time it reaches a route. Walk whatever is left so the log names the real
 // problem (ENOTFOUND, ECONNREFUSED, a PostgREST code) instead of "fetch failed".

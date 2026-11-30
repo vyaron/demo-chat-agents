@@ -4,6 +4,8 @@ create table if not exists conversations (
   id         uuid default gen_random_uuid() primary key,
   name       text not null,
   avatar_url text,
+  phone      text,
+  about      text,
   created_at timestamptz default now()
 );
 
@@ -20,9 +22,9 @@ create index if not exists messages_conversation_id_idx on messages(conversation
 create index if not exists messages_created_at_idx on messages(created_at);
 
 -- Seed data
-insert into conversations (id, name, avatar_url) values
-  ('11111111-1111-1111-1111-111111111111', 'Alice', 'https://i.pravatar.cc/150?u=alice'),
-  ('22222222-2222-2222-2222-222222222222', 'Bob',   'https://i.pravatar.cc/150?u=bob')
+insert into conversations (id, name, avatar_url, phone, about) values
+  ('11111111-1111-1111-1111-111111111111', 'Alice', 'https://i.pravatar.cc/150?u=alice', '+1 202 555 0142', 'Busy building great things'),
+  ('22222222-2222-2222-2222-222222222222', 'Bob',   'https://i.pravatar.cc/150?u=bob',   '+1 202 555 0188', 'Available')
 on conflict (id) do nothing;
 
 insert into messages (conversation_id, sender_id, sender_name, content) values

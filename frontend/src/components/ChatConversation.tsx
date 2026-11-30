@@ -3,6 +3,8 @@ import type { Conversation, Message } from "../types";
 import { MessageBubble } from "./MessageBubble";
 import { ChatInput } from "./ChatInput";
 import { SearchInput } from "./SearchInput";
+import { ConversationTopBar } from "./ConversationTopBar";
+import { ContactInfo } from "./ContactInfo";
 import { getSocket, joinRoom, leaveRoom, sendSocketMessage, emitTyping } from "../lib/socket";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3001"
@@ -26,6 +28,7 @@ export function ChatConversation({ conversation, onBack }: Props) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredMessages, setFilteredMessages] = useState<Message[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [showContactInfo, setShowContactInfo] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -134,25 +137,24 @@ export function ChatConversation({ conversation, onBack }: Props) {
   const isSearchActive = searchQuery.length > 0;
   const displayedMessages = isSearchActive ? filteredMessages : messages;
 
+  if (showContactInfo) {
+    return (
+      <ContactInfo
+        conversation={conversation}
+        onBack={() => setShowContactInfo(false)}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-[#075E54] text-white shadow">
-        <button onClick={onBack} aria-label="Back" className="text-white hover:opacity-75 mr-1">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
-            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
-          </svg>
-        </button>
-        <img src={conversation.avatar_url} alt={conversation.name}
-          className="w-9 h-9 rounded-full object-cover" />
-        <div>
-          <p className="font-semibold text-sm">{conversation.name}</p>
-          <p className="text-xs text-green-200 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-300 inline-block" />
-            online
-          </p>
-        </div>
-      </div>
+      <ConversationTopBar
+        name={conversation.name}
+        avatarUrl={conversation.avatar_url}
+        onBack={onBack}
+        onOpenInfo={() => setShowContactInfo(true)}
+      />
 
       {disconnected && (
         <div className="bg-yellow-400 text-yellow-900 text-xs text-center py-1 px-3">
